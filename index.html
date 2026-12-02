@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>FitGym Pro</title>
+<style>
+:root{--nav:#111827;--blue:#2563eb;--bg:#f3f6fb;--line:#e5eaf1;--muted:#64748b;--text:#172033;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:8px;padding:10px 14px;font-weight:700}
+.app{min-height:100vh}.sidebar{position:fixed;inset:0 auto 0 0;width:235px;background:var(--nav);color:#fff;padding:20px 13px;overflow:auto}
+.logo{font-size:21px;font-weight:800;padding:5px 10px 22px}.logo small{display:block;font-size:11px;color:#9ca3af;font-weight:400;margin-top:5px}
+.navbtn{display:flex;width:100%;gap:11px;align-items:center;text-align:left;background:transparent;color:#cbd5e1;margin:3px 0;padding:12px;border-radius:8px}
+.navbtn.active,.navbtn:hover{background:#263449;color:#fff}.navicon{width:20px;text-align:center}
+.main{margin-left:235px;min-height:100vh}.topbar{height:65px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:5}
+.topbar strong{font-size:17px}.topright{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12px}
+.content{padding:24px;max-width:1500px;margin:auto}.pagehead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.pagehead h1{font-size:23px;margin:0 0 5px}.muted{color:var(--muted)}.small{font-size:12px}
+.btn{background:var(--blue);color:white}.btn2{background:#e9eef7;color:#243247}.danger{background:#fee2e2;color:#991b1b}.success{color:var(--green)}.error{color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px}.stat label{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:25px;margin-top:9px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}.panel h3{margin:0 0 15px;font-size:16px}
+.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:13px}.toolbar input{max-width:300px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;min-height:40px;color:var(--text)}
+textarea{min-height:75px;resize:vertical}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:700;color:#475569;margin:0 0 6px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid #edf1f6;font-size:13px;white-space:nowrap}th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+.badge{display:inline-block;padding:4px 8px;border-radius:20px;background:#dcfce7;color:#166534;font-size:11px;font-weight:700}.badge.inactive{background:#fee2e2;color:#991b1b}
+.actions{display:flex;gap:6px}.actions button{padding:7px 9px;font-size:11px}
+.overlay{position:fixed;inset:0;background:#0f172a99;display:none;align-items:center;justify-content:center;padding:15px;z-index:20}.modal{background:#fff;border-radius:13px;width:min(650px,100%);max-height:90vh;overflow:auto;padding:20px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.modalhead h3{margin:0}.modalfoot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.notice{padding:11px 13px;border-radius:8px;background:#eff6ff;color:#1d4ed8;margin-bottom:15px;font-size:12px}.status{font-size:12px;min-height:17px;margin-top:10px}
+.empty{text-align:center;color:var(--muted);padding:25px}.mobilemenu{display:none}
+@media(max-width:900px){.sidebar{width:200px}.main{margin-left:200px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.sidebar{position:static;width:auto;height:auto;padding:10px;display:flex;overflow:auto;gap:4px}.logo{display:none}.navbtn{width:auto;white-space:nowrap;margin:0;padding:10px}.main{margin:0}.topbar{height:54px;padding:0 14px}.content{padding:14px 10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.pagehead{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.panel{padding:13px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">FitGym Pro<small>GYM MANAGEMENT</small></div>
+  <button class="navbtn active" data-page="Dashboard"><span class="navicon">▦</span>Dashboard</button>
+  <button class="navbtn" data-page="Members"><span class="navicon">♙</span>Members</button>
+  <button class="navbtn" data-page="Plans"><span class="navicon">▤</span>Membership Plans</button>
+  <button class="navbtn" data-page="Payments"><span class="navicon">₹</span>Payments</button>
+  <button class="navbtn" data-page="Attendance"><span class="navicon">✓</span>Attendance</button>
+  <button class="navbtn" data-page="Expenses"><span class="navicon">↗</span>Expenses</button>
+  <button class="navbtn" data-page="Trainers"><span class="navicon">♟</span>Trainers</button>
+  <button class="navbtn" data-page="Reports"><span class="navicon">▥</span>Reports</button>
+  <button class="navbtn" data-page="Settings"><span class="navicon">⚙</span>Settings</button>
+</aside>
+<div class="main">
+<header class="topbar"><strong id="topTitle">Dashboard</strong><div class="topright"><span id="gymNameTop">FitGym Pro</span><button class="btn2" id="refreshAll">↻ Refresh</button></div></header>
+<main class="content" id="appContent"><div class="empty">Loading FitGym Pro…</div></main>
+</div>
+</div>
+<div class="overlay" id="overlay"><div class="modal"><div class="modalhead"><h3 id="modalTitle">Add</h3><button class="btn2" id="closeModal">✕</button></div><form id="recordForm"><div id="modalFields" class="formgrid"></div><div id="modalStatus" class="status"></div><div class="modalfoot"><button type="button" class="btn2" id="cancelModal">Cancel</button><button class="btn" type="submit">Save</button></div></form></div></div>
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbwkIxCi9s_7e_QS6jFyRrVjrPZaAVhG5MAEViA3wNJIBWJ9HTP0Nz7DAjHxI8-WYzthUw/exec";
+const $ = id => document.getElementById(id);
+const state = {page:"Dashboard",data:{},settings:{},editing:null,search:""};
+const CONFIG = {
+ Members:{title:"Members",sheet:"Members",fields:[
+  ["FullName","Full Name","text",true],["Mobile","Mobile Number","tel",true],["Email","Email","email"],["Gender","Gender","select",false,["Male","Female","Other"]],["PlanName","Membership Plan","select",true,"plans"],["JoiningDate","Joining Date","date"],["StartDate","Start Date","date"],["ExpiryDate","Expiry Date","date"],["Status","Status","select",false,["Active","Inactive","Expired"]],["Address","Address","textarea"]]},
+ Plans:{title:"Membership Plans",sheet:"Plans",fields:[["PlanName","Plan Name","text",true],["DurationDays","Duration (days)","number",true],["Price","Price (₹)","number",true],["Description","Description","textarea"],["Status","Status","select",false,["Active","Inactive"]]]},
+ Payments:{title:"Payments",sheet:"Payments",fields:[["MemberID","Member ID","text",true],["MemberName","Member Name","text",true],["Amount","Amount (₹)","number",true],["PaymentDate","Payment Date","date",true],["PaymentMode","Payment Mode","select",true,["Cash","UPI","Card","Bank Transfer"]],["PaymentStatus","Payment Status","select",true,["Paid","Pending","Refunded"]],["Notes","Notes","textarea"]]},
+ Attendance:{title:"Attendance",sheet:"Attendance",fields:[["MemberID","Member ID","text",true],["MemberName","Member Name","text",true],["AttendanceDate","Date","date",true],["CheckIn","Check In","time"],["CheckOut","Check Out","time"],["Status","Status","select",false,["Present","Absent"]]]},
+ Expenses:{title:"Expenses",sheet:"Expenses",fields:[["ExpenseTitle","Expense Title","text",true],["Category","Category","select",true,["Rent","Salary","Electricity","Equipment","Maintenance","Other"]],["Amount","Amount (₹)","number",true],["ExpenseDate","Date","date",true],["PaidTo","Paid To"],["Notes","Notes","textarea"]]},
+ Trainers:{title:"Trainers",sheet:"Trainers",fields:[["FullName","Trainer Name","text",true],["Mobile","Mobile Number","tel",true],["Email","Email","email"],["Specialization","Specialization"],["Salary","Monthly Salary (₹)","number"],["JoiningDate","Joining Date","date"],["Status","Status","select",false,["Active","Inactive"]]]},
+ Settings:{title:"Gym Settings",sheet:"Settings",fields:[["GymName","Gym Name","text",true],["OwnerName","Owner Name"],["Mobile","Contact Number","tel"],["Email","Email","email"],["Address","Address","textarea"],["Currency","Currency"],["ReceiptFooter","Receipt Footer","textarea"]]}
+};
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
+function today(){return new Date().toISOString().slice(0,10);}
+function checkApi(){if(!API_URL.startsWith("https://script.google.com/macros/s/")||!API_URL.endsWith("/exec"))throw new Error("Set the Apps Script Web App URL in API_URL at the bottom of index.html.");}
+function jsonp(action="getAll"){
+ return new Promise((resolve,reject)=>{const cb="fgp_"+Date.now()+"_"+Math.floor(Math.random()*1e5),s=document.createElement("script");
+ const timer=setTimeout(()=>{clean();reject(new Error("Google Sheets request timed out."));},18000);
+ function clean(){clearTimeout(timer);delete window[cb];s.remove();}
+ window[cb]=d=>{clean();resolve(d);};s.onerror=()=>{clean();reject(new Error("Cannot connect to Apps Script. Check URL and deployment access."));};
+ s.src=API_URL+"?action="+encodeURIComponent(action)+"&callback="+cb+"&_="+Date.now();document.body.appendChild(s);});
+}
+async function refreshData(){checkApi();const r=await jsonp();if(!r.success)throw new Error(r.message||"Could not load data");state.data=r.data||{};state.settings=state.data.Settings?.[0]||{};$("gymNameTop").textContent=state.settings.GymName||"FitGym Pro";render();}
+async function apiPost(action,record){
+ checkApi();
+ await fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,record})});
+ // Wait until backend change is visible through GET. POST response is opaque in no-cors mode.
+ await new Promise(r=>setTimeout(r,700));
+ await refreshData();
+}
+function list(name){return state.data[name]||[];}
+function setPage(p){state.page=p;state.search="";document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("topTitle").textContent=CONFIG[p]?.title||p;render();}
+document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+$("refreshAll").onclick=()=>refreshData().catch(showError);
+function showError(e){alert(e.message||String(e));}
+function pageHead(title,desc,button){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted small">${desc}</div></div>${button||""}</div>`;}
+function stat(label,value,sub=""){return `<div class="stat"><label>${label}</label><strong>${value}</strong><div class="muted small">${sub}</div></div>`;}
+function tablePage(key){
+ const cfg=CONFIG[key],rows=list(cfg.sheet);const q=state.search.toLowerCase();
+ const filtered=rows.filter(r=>Object.values(r).join(" ").toLowerCase().includes(q));
+ const cols=key==="Members"?["MemberID","FullName","Mobile","PlanName","JoiningDate","ExpiryDate","Status"]:
+ key==="Plans"?["PlanName","DurationDays","Price","Description","Status"]:
+ key==="Payments"?["PaymentID","MemberName","Amount","PaymentDate","PaymentMode","PaymentStatus"]:
+ key==="Attendance"?["AttendanceID","MemberName","AttendanceDate","CheckIn","CheckOut","Status"]:
+ key==="Expenses"?["ExpenseID","ExpenseTitle","Category","Amount","ExpenseDate","PaidTo"]:
+ ["TrainerID","FullName","Mobile","Specialization","Salary","Status"];
+ const labels={MemberID:"Member ID",FullName:"Name",Mobile:"Mobile",PlanName:"Plan",JoiningDate:"Joining",ExpiryDate:"Expiry",Status:"Status",DurationDays:"Days",Price:"Price",Description:"Description",PaymentID:"Payment ID",MemberName:"Member",Amount:"Amount",PaymentDate:"Date",PaymentMode:"Mode",PaymentStatus:"Payment Status",AttendanceID:"Attendance ID",AttendanceDate:"Date",CheckIn:"Check In",CheckOut:"Check Out",ExpenseID:"Expense ID",ExpenseTitle:"Expense",Category:"Category",ExpenseDate:"Date",PaidTo:"Paid To",TrainerID:"Trainer ID",Specialization:"Specialization",Salary:"Salary"};
+ return pageHead(cfg.title,`${rows.length} records`, `<button class="btn" id="addRecord">＋ Add ${key==="Plans"?"Plan":key==="Payments"?"Payment":key==="Attendance"?"Attendance":key==="Expenses"?"Expense":key==="Trainers"?"Trainer":"Member"}</button>`)
+ + `<section class="panel"><div class="toolbar"><input id="searchBox" placeholder="Search ${cfg.title.toLowerCase()}…" value="${escapeHtml(state.search)}"><span class="muted small">${filtered.length} shown</span></div><div class="tablewrap"><table><thead><tr>${cols.map(c=>`<th>${labels[c]||c}</th>`).join("")}<th>Actions</th></tr></thead><tbody>${filtered.length?filtered.map(r=>`<tr>${cols.map(c=>`<td>${c==="Status"||c==="PaymentStatus"?`<span class="badge ${String(r[c]).toLowerCase()==="inactive"||String(r[c]).toLowerCase()==="expired"?"inactive":""}">${escapeHtml(r[c]||"—")}</span>`:escapeHtml(c==="Price"||c==="Amount"||c==="Salary"?money(r[c]):r[c]||"—")}</td>`).join("")}<td><div class="actions"><button class="btn2" data-edit="${escapeHtml(r._row)}">Edit</button><button class="danger" data-delete="${escapeHtml(r._row)}">Delete</button></div></td></tr>`).join(""):`<tr><td colspan="${cols.length+1}" class="empty">No records found.</td></tr>`}</tbody></table></div></section>`;
+}
+function dashboard(){
+ const members=list("Members"),active=members.filter(m=>String(m.Status).toLowerCase()==="active").length;
+ const revenue=list("Payments").filter(p=>String(p.PaymentStatus).toLowerCase()==="paid").reduce((s,p)=>s+Number(p.Amount||0),0);
+ const expenses=list("Expenses").reduce((s,e)=>s+Number(e.Amount||0),0);
+ const recent=list("Payments").slice(-5).reverse();
+ return pageHead("Dashboard","Your gym's activity at a glance",`<button class="btn2" id="dashRefresh">↻ Refresh</button>`)
+ + `<div class="cards">${stat("Total Members",members.length,"Registered members")}${stat("Active Members",active,"Currently active")}${stat("Total Collections",money(revenue),"Paid payments")}${stat("Total Expenses",money(expenses),"Recorded expenses")}</div>
+ <section class="panel"><h3>Quick Actions</h3><div class="toolbar"><button class="btn" data-quick="Members">＋ Add Member</button><button class="btn2" data-quick="Payments">＋ Add Payment</button><button class="btn2" data-quick="Attendance">＋ Mark Attendance</button><button class="btn2" data-quick="Expenses">＋ Add Expense</button></div></section>
+ <section class="panel"><h3>Recent Payments</h3><div class="tablewrap"><table><thead><tr><th>Payment ID</th><th>Member</th><th>Amount</th><th>Date</th><th>Mode</th><th>Status</th></tr></thead><tbody>${recent.length?recent.map(p=>`<tr><td>${escapeHtml(p.PaymentID)}</td><td>${escapeHtml(p.MemberName)}</td><td>${money(p.Amount)}</td><td>${escapeHtml(p.PaymentDate)}</td><td>${escapeHtml(p.PaymentMode)}</td><td>${escapeHtml(p.PaymentStatus)}</td></tr>`).join(""):`<tr><td colspan="6" class="empty">No payments recorded yet.</td></tr>`}</tbody></table></div></section>`;
+}
+function reports(){
+ const payments=list("Payments"),expenses=list("Expenses"),members=list("Members");
+ const paid=payments.filter(p=>p.PaymentStatus==="Paid").reduce((s,p)=>s+Number(p.Amount||0),0);
+ const spent=expenses.reduce((s,e)=>s+Number(e.Amount||0),0);
+ return pageHead("Reports","Basic gym performance summary",`<button class="btn2" id="exportReport">Export CSV</button>`)
+ + `<div class="cards">${stat("Members",members.length)}${stat("Paid Revenue",money(paid))}${stat("Expenses",money(spent))}${stat("Net",money(paid-spent))}</div>
+ <section class="panel"><h3>Membership Status</h3><p>Active: <b>${members.filter(m=>m.Status==="Active").length}</b></p><p>Inactive: <b>${members.filter(m=>m.Status==="Inactive").length}</b></p><p>Expired: <b>${members.filter(m=>m.Status==="Expired").length}</b></p></section>`;
+}
+function settingsPage(){
+ const s=state.settings||{};
+ return pageHead("Settings","Gym information and receipt details")
+ + `<section class="panel"><h3>Gym Profile</h3><form id="settingsForm"><div class="formgrid">${CONFIG.Settings.fields.map(f=>fieldHtml(f,s[f[0]])).join("")}</div><div class="modalfoot"><button class="btn" type="submit">Save Settings</button></div></form></section>`;
+}
+function fieldHtml(f,value=""){
+ const [key,label,type="text",required=false,opts]=f;let control="";
+ if(type==="select"){const options=opts==="plans"?list("Plans").filter(p=>p.Status!=="Inactive").map(p=>p.PlanName):opts;control=`<select name="${key}" ${required?"required":""}><option value="">Select ${label}</option>${(options||[]).map(o=>{const v=typeof o==="string"?o:o;return `<option ${String(value)===String(v)?"selected":""}>${escapeHtml(v)}</option>`}).join("")}</select>`;}
+ else if(type==="textarea")control=`<textarea name="${key}">${escapeHtml(value)}</textarea>`;
+ else control=`<input name="${key}" type="${type}" value="${escapeHtml(value)}" ${required?"required":""} ${type==="number"?'min="0" step="any"':""}>`;
+ return `<div class="field"><label>${label}${required?" *":""}</label>${control}</div>`;
+}
+function render(){
+ const p=state.page;
+ $("appContent").innerHTML=p==="Dashboard"?dashboard():p==="Reports"?reports():p==="Settings"?settingsPage():tablePage(p);
+ if($("addRecord"))$("addRecord").onclick=()=>openForm(p);
+ if($("searchBox"))$("searchBox").oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;render();$("searchBox").focus();$("searchBox").setSelectionRange(pos,pos);};
+ document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const row=list(CONFIG[p].sheet).find(r=>String(r._row)===b.dataset.edit);openForm(p,row);});
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteRecord(p,b.dataset.delete));
+ document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{setPage(b.dataset.quick);openForm(b.dataset.quick);});
+ if($("dashRefresh"))$("dashRefresh").onclick=()=>refreshData().catch(showError);
+ if($("settingsForm"))$("settingsForm").onsubmit=async e=>{e.preventDefault();const record=Object.fromEntries(new FormData(e.target));try{await apiPost("saveSettings",record);alert("Settings saved.");}catch(err){showError(err);}};
+ if($("exportReport"))$("exportReport").onclick=()=>exportCsv("Reports",[{...state.data}]);
+}
+function openForm(key,record=null){
+ state.editing=record;const cfg=CONFIG[key];$("modalTitle").textContent=(record?"Edit ":"Add ")+cfg.title.replace(/s$/,"");
+ $("modalFields").innerHTML=cfg.fields.map(f=>fieldHtml(f,record?.[f[0]]??(f[0].toLowerCase().includes("date")?today():""))).join("");
+ $("modalStatus").textContent="";$("overlay").style.display="flex";
+}
+function closeForm(){$("overlay").style.display="none";state.editing=null;}
+$("closeModal").onclick=closeForm;$("cancelModal").onclick=closeForm;$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeForm();});
+$("recordForm").onsubmit=async e=>{
+ e.preventDefault();const key=state.page;const cfg=CONFIG[key];const record=Object.fromEntries(new FormData(e.target));if(state.editing)record._row=state.editing._row;
+ try{$("modalStatus").textContent="Saving…";await apiPost(state.editing?"updateRecord":"addRecord",{sheet:cfg.sheet,record});closeForm();alert("Saved successfully.");}
+ catch(err){$("modalStatus").textContent=err.message;}
+};
+async function deleteRecord(key,row){
+ if(!confirm("Delete this record? This cannot be undone."))return;
+ try{await apiPost("deleteRecord",{sheet:CONFIG[key].sheet,row:Number(row)});alert("Record deleted.");}catch(e){showError(e);}
+}
+function exportCsv(filename,rows){
+ const data=state.data[filename]||rows; if(!data.length){alert("No data to export.");return;}
+ const keys=Object.keys(data[0]).filter(k=>k!=="_row");const csv=[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename.toLowerCase()+".csv";a.click();URL.revokeObjectURL(a.href);
+}
+refreshData().catch(e=>{$("appContent").innerHTML=`<section class="panel"><h3>Cannot connect to Google Sheets</h3><p class="error">${escapeHtml(e.message)}</p><p class="small muted">Paste the deployed Apps Script Web App URL into API_URL in index.html, then reload.</p></section>`;});
+</script>
+</body>
+</html>
