@@ -28,6 +28,17 @@ textarea{min-height:75px;resize:vertical}.formgrid{display:grid;grid-template-co
 .empty{text-align:center;color:var(--muted);padding:25px}.mobilemenu{display:none}
 @media(max-width:900px){.sidebar{width:200px}.main{margin-left:200px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.sidebar{position:static;width:auto;height:auto;padding:10px;display:flex;overflow:auto;gap:4px}.logo{display:none}.navbtn{width:auto;white-space:nowrap;margin:0;padding:10px}.main{margin:0}.topbar{height:54px;padding:0 14px}.content{padding:14px 10px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat strong{font-size:21px}.pagehead{align-items:flex-start;flex-direction:column}.formgrid{grid-template-columns:1fr}.panel{padding:13px}}
+
+.toast-stack{position:fixed;top:18px;right:18px;z-index:1000;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 28px));pointer-events:none}
+.toast{display:flex;align-items:flex-start;gap:11px;background:#fff;border:1px solid var(--line);border-left:4px solid #2563eb;border-radius:12px;padding:13px 15px;box-shadow:0 12px 35px #0f172a20;animation:toastIn .22s ease;pointer-events:auto}
+.toast.success{border-left-color:#16a34a}.toast.error{border-left-color:#dc2626}.toast.info{border-left-color:#2563eb}
+.toast-icon{font-size:18px;line-height:1.2}.toast-title{font-weight:700;font-size:13px;margin-bottom:3px}.toast-message{font-size:12px;color:#64748b;line-height:1.45;overflow-wrap:anywhere}
+.toast-close{margin-left:auto;background:transparent;color:#64748b;padding:0 2px;font-size:17px}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.loadingline{height:3px;background:#dbeafe;overflow:hidden;border-radius:4px;margin:0 0 12px}
+.loadingline:after{content:"";display:block;height:100%;width:35%;background:#2563eb;animation:loadingMove 1.1s infinite ease-in-out}
+@keyframes loadingMove{0%{transform:translateX(-110%)}100%{transform:translateX(310%)}}
+
 </style>
 </head>
 <body>
@@ -49,6 +60,7 @@ textarea{min-height:75px;resize:vertical}.formgrid{display:grid;grid-template-co
 <main class="content" id="appContent"><div class="empty">Loading FitGym Pro…</div></main>
 </div>
 </div>
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false"></div>
 <div class="overlay" id="overlay"><div class="modal"><div class="modalhead"><h3 id="modalTitle">Add</h3><button class="btn2" id="closeModal">✕</button></div><form id="recordForm"><div id="modalFields" class="formgrid"></div><div id="modalStatus" class="status"></div><div class="modalfoot"><button type="button" class="btn2" id="cancelModal">Cancel</button><button class="btn" type="submit">Save</button></div></form></div></div>
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbwkIxCi9s_7e_QS6jFyRrVjrPZaAVhG5MAEViA3wNJIBWJ9HTP0Nz7DAjHxI8-WYzthUw/exec";
@@ -68,26 +80,89 @@ function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;",
 function money(v){return "₹"+Number(v||0).toLocaleString("en-IN");}
 function today(){return new Date().toISOString().slice(0,10);}
 function checkApi(){if(!API_URL.startsWith("https://script.google.com/macros/s/")||!API_URL.endsWith("/exec"))throw new Error("Set the Apps Script Web App URL in API_URL at the bottom of index.html.");}
-function jsonp(action="getAll"){
- return new Promise((resolve,reject)=>{const cb="fgp_"+Date.now()+"_"+Math.floor(Math.random()*1e5),s=document.createElement("script");
- const timer=setTimeout(()=>{clean();reject(new Error("Google Sheets request timed out."));},18000);
- function clean(){clearTimeout(timer);delete window[cb];s.remove();}
- window[cb]=d=>{clean();resolve(d);};s.onerror=()=>{clean();reject(new Error("Cannot connect to Apps Script. Check URL and deployment access."));};
- s.src=API_URL+"?action="+encodeURIComponent(action)+"&callback="+cb+"&_="+Date.now();document.body.appendChild(s);});
+function jsonp(params={}){
+ return new Promise((resolve,reject)=>{
+  const cb="fgp_"+Date.now()+"_"+Math.floor(Math.random()*1e5),s=document.createElement("script");
+  const query=new URLSearchParams({...params,callback:cb,_:Date.now()});
+  const timer=setTimeout(()=>{clean();reject(new Error("Google Sheets request timed out. Please try again."));},15000);
+  function clean(){clearTimeout(timer);delete window[cb];s.remove();}
+  window[cb]=d=>{clean();resolve(d);};
+  s.onerror=()=>{clean();reject(new Error("Cannot connect to Apps Script. Check the Web App URL and deployment access."));};
+  s.src=API_URL+"?"+query.toString();document.body.appendChild(s);
+ });
 }
-async function refreshData(){checkApi();const r=await jsonp();if(!r.success)throw new Error(r.message||"Could not load data");state.data=r.data||{};state.settings=state.data.Settings?.[0]||{};$("gymNameTop").textContent=state.settings.GymName||"FitGym Pro";render();}
+function requiredSheets(page){
+ if(page==="Dashboard"||page==="Reports")return ["Members","Payments","Expenses"];
+ if(page==="Settings")return ["Settings"];
+ if(CONFIG[page])return page==="Members"?["Members","Plans"]:[CONFIG[page].sheet];
+ return [];
+}
+async function loadSheet(name){
+ const r=await jsonp({action:"getSheet",sheet:name});
+ if(!r.success)throw new Error(r.message||("Could not load "+name));
+ state.data[name]=r.data||[];
+ if(name==="Settings"){
+  state.settings=state.data.Settings[0]||{};
+  $("gymNameTop").textContent=state.settings.GymName||"FitGym Pro";
+ }
+}
+async function refreshData(){
+ checkApi();
+ const sheets=requiredSheets(state.page);
+ await Promise.all(sheets.map(loadSheet));
+ render();
+}
 async function apiPost(action,record){
  checkApi();
- await fetch(API_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,record})});
- // Wait until backend change is visible through GET. POST response is opaque in no-cors mode.
- await new Promise(r=>setTimeout(r,700));
- await refreshData();
+ const operationId="op_"+Date.now()+"_"+Math.random().toString(36).slice(2,10);
+ await fetch(API_URL,{
+  method:"POST",mode:"no-cors",
+  headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify({action,record,operationId})
+ });
+ // Apps Script POST responses are opaque in no-cors mode. Poll a lightweight
+ // JSONP status endpoint so the UI reports success only after the server confirms it.
+ let result=null;
+ for(let attempt=0;attempt<20;attempt++){
+  await new Promise(r=>setTimeout(r,350));
+  const check=await jsonp({action:"getOperation",operationId});
+  if(check && !check.pending){result=check;break;}
+ }
+ if(!result)throw new Error("The server did not confirm the operation. Refresh the page before trying again.");
+ if(!result.success)throw new Error(result.message||"The operation could not be completed.");
+ const target=record && record.sheet ? record.sheet : "Settings";
+ await Promise.all(requiredSheets(state.page).map(loadSheet));
+ render();
+ return result;
+}
+function showToast(message,type="success",title){
+ const stack=$("toastStack");
+ const icons={success:"✓",error:"!",info:"i"};
+ const headings={success:"Success",error:"Something went wrong",info:"Please wait"};
+ const item=document.createElement("div");
+ item.className="toast "+type;
+ item.innerHTML=`<span class="toast-icon">${icons[type]||"•"}</span><div><div class="toast-title">${escapeHtml(title||headings[type]||"Notice")}</div><div class="toast-message">${escapeHtml(message)}</div></div><button class="toast-close" aria-label="Close">×</button>`;
+ item.querySelector("button").onclick=()=>item.remove();
+ stack.appendChild(item);
+ setTimeout(()=>{if(item.isConnected)item.remove();},4500);
+}
+function showError(e){showToast(e.message||String(e),"error");}
+function setBusy(button,busy,label="Saving…"){
+ if(!button)return;
+ if(busy){button.dataset.oldText=button.textContent;button.textContent=label;button.disabled=true;}
+ else{button.textContent=button.dataset.oldText||button.textContent;button.disabled=false;}
 }
 function list(name){return state.data[name]||[];}
-function setPage(p){state.page=p;state.search="";document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===p));$("topTitle").textContent=CONFIG[p]?.title||p;render();}
+async function setPage(p){
+ state.page=p;state.search="";
+ document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===p));
+ $("topTitle").textContent=CONFIG[p]?.title||p;
+ $("appContent").innerHTML='<div class="loadingline"></div><div class="empty">Loading '+escapeHtml(CONFIG[p]?.title||p)+'…</div>';
+ try{await refreshData();}catch(e){showError(e);$("appContent").innerHTML='<section class="panel"><p class="error">'+escapeHtml(e.message)+'</p></section>';}
+}
 document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
-$("refreshAll").onclick=()=>refreshData().catch(showError);
-function showError(e){alert(e.message||String(e));}
+$("refreshAll").onclick=async()=>{const b=$("refreshAll");setBusy(b,true,"Loading…");try{await refreshData();showToast("Latest data loaded.","info");}catch(e){showError(e);}finally{setBusy(b,false);}};
+function showError(e){showToast(e.message||String(e),"error");}
 function pageHead(title,desc,button){return `<div class="pagehead"><div><h1>${title}</h1><div class="muted small">${desc}</div></div>${button||""}</div>`;}
 function stat(label,value,sub=""){return `<div class="stat"><label>${label}</label><strong>${value}</strong><div class="muted small">${sub}</div></div>`;}
 function tablePage(key){
@@ -140,9 +215,9 @@ function render(){
  if($("searchBox"))$("searchBox").oninput=e=>{state.search=e.target.value;const pos=e.target.selectionStart;render();$("searchBox").focus();$("searchBox").setSelectionRange(pos,pos);};
  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const row=list(CONFIG[p].sheet).find(r=>String(r._row)===b.dataset.edit);openForm(p,row);});
  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteRecord(p,b.dataset.delete));
- document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=()=>{setPage(b.dataset.quick);openForm(b.dataset.quick);});
- if($("dashRefresh"))$("dashRefresh").onclick=()=>refreshData().catch(showError);
- if($("settingsForm"))$("settingsForm").onsubmit=async e=>{e.preventDefault();const record=Object.fromEntries(new FormData(e.target));try{await apiPost("saveSettings",record);alert("Settings saved.");}catch(err){showError(err);}};
+ document.querySelectorAll("[data-quick]").forEach(b=>b.onclick=async()=>{await setPage(b.dataset.quick);openForm(b.dataset.quick);});
+ if($("dashRefresh"))$("dashRefresh").onclick=async()=>{try{await refreshData();showToast("Dashboard refreshed.","info");}catch(e){showError(e);}};
+ if($("settingsForm"))$("settingsForm").onsubmit=async e=>{e.preventDefault();const record=Object.fromEntries(new FormData(e.target));try{await apiPost("saveSettings",record);showToast("Gym settings have been saved.");}catch(err){showError(err);}};
  if($("exportReport"))$("exportReport").onclick=()=>exportCsv("Reports",[{...state.data}]);
 }
 function openForm(key,record=null){
@@ -154,19 +229,42 @@ function closeForm(){$("overlay").style.display="none";state.editing=null;}
 $("closeModal").onclick=closeForm;$("cancelModal").onclick=closeForm;$("overlay").addEventListener("click",e=>{if(e.target===$("overlay"))closeForm();});
 $("recordForm").onsubmit=async e=>{
  e.preventDefault();const key=state.page;const cfg=CONFIG[key];const record=Object.fromEntries(new FormData(e.target));if(state.editing)record._row=state.editing._row;
- try{$("modalStatus").textContent="Saving…";await apiPost(state.editing?"updateRecord":"addRecord",{sheet:cfg.sheet,record});closeForm();alert("Saved successfully.");}
- catch(err){$("modalStatus").textContent=err.message;}
+ const saveButton=e.submitter;
+ try{
+  $("modalStatus").textContent="Saving…";
+  setBusy(saveButton,true,"Saving…");
+  await apiPost(state.editing?"updateRecord":"addRecord",{sheet:cfg.sheet,record});
+  closeForm();
+  showToast(state.editing?"Record updated successfully.":"Record added successfully.");
+ }catch(err){
+  $("modalStatus").textContent=err.message;
+  showToast(err.message,"error");
+ }finally{setBusy(saveButton,false);}
 };
 async function deleteRecord(key,row){
- if(!confirm("Delete this record? This cannot be undone."))return;
- try{await apiPost("deleteRecord",{sheet:CONFIG[key].sheet,row:Number(row)});alert("Record deleted.");}catch(e){showError(e);}
+ const yes=await showConfirm("Delete this record?","This action cannot be undone.");
+ if(!yes)return;
+ try{
+  await apiPost("deleteRecord",{sheet:CONFIG[key].sheet,row:Number(row)});
+  showToast("Record deleted successfully.");
+ }catch(e){showError(e);}
+}
+function showConfirm(title,message){
+ return new Promise(resolve=>{
+  const overlay=document.createElement("div");
+  overlay.className="overlay";
+  overlay.style.display="flex";
+  overlay.innerHTML=`<div class="modal" style="width:min(420px,100%)"><div class="modalhead"><h3>${escapeHtml(title)}</h3></div><p class="muted">${escapeHtml(message)}</p><div class="modalfoot"><button type="button" class="btn2" data-choice="no">Cancel</button><button type="button" class="danger" data-choice="yes">Delete</button></div></div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{const answer=b.dataset.choice==="yes";overlay.remove();resolve(answer);});
+ });
 }
 function exportCsv(filename,rows){
- const data=state.data[filename]||rows; if(!data.length){alert("No data to export.");return;}
+ const data=state.data[filename]||rows; if(!data.length){showToast("There is no data to export.","info");return;}
  const keys=Object.keys(data[0]).filter(k=>k!=="_row");const csv=[keys.join(","),...data.map(r=>keys.map(k=>'"'+String(r[k]??"").replace(/"/g,'""')+'"').join(","))].join("\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename.toLowerCase()+".csv";a.click();URL.revokeObjectURL(a.href);
 }
-refreshData().catch(e=>{$("appContent").innerHTML=`<section class="panel"><h3>Cannot connect to Google Sheets</h3><p class="error">${escapeHtml(e.message)}</p><p class="small muted">Paste the deployed Apps Script Web App URL into API_URL in index.html, then reload.</p></section>`;});
+refreshData().catch(e=>{$("appContent").innerHTML=`<section class="panel"><h3>Cannot connect to Google Sheets</h3><p class="error">${escapeHtml(e.message)}</p><p class="small muted">Paste the deployed Apps Script Web App URL into API_URL in index.html, then reload.</p></section>`;showError(e);});
 </script>
 </body>
 </html>
